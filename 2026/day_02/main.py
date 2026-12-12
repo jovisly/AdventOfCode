@@ -65,8 +65,9 @@ max_d = 0
 while len(queue) > 0:
     neg_d, last, counts = heapq.heappop(queue)
     if sum(counts) == 0:
-        max_d = max(max_d, -neg_d)
-        continue
+        # Stop at the first complete path popped. LOL WERKED
+        max_d = -neg_d
+        break
 
     for i, c in enumerate(colors):
         if counts[i] > 0:
