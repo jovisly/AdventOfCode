@@ -37,56 +37,55 @@ def run(lines, acc):
 print("Part 1:", run(lines, 2026))
 
 
-from z3 import If, Int, Solver, sat
+def backtrack(lines, target):
+    """Go through the lines bottom to top, starting from the final acc.
 
-
-def run_z3(lines, acc):
-    """Same as run(), but acc is a z3 expression instead of a number.
-
-    A condition can't be checked yet (acc is unknown), so each conditional
-    line becomes If(condition, new value, old value).
+    Returns the set of starting values that end at target.
     """
-    for line in lines:
-        if not line.strip():
-            continue
-
+    values = {target}
+    lines = [line for line in lines if line.strip()]
+    for k, line in enumerate(reversed(lines)):
         if " if " in line:
             instruction, condition = line.split(" if ")
             _, op, y = condition.split()
             y = int(y)
             if op == "<":
-                cond = acc < y
+                cond = lambda a: a < y
             elif op == ">":
-                cond = acc > y
+                cond = lambda a: a > y
             else:
                 raise ValueError(f"Unknown condition: {line}")
         else:
             instruction = line
             cond = None
 
+        # Undo the operation: given acc after, what was acc before?
         rhs = instruction.split(" = ")[1].split()
         if rhs[0] == "acc" and rhs[1] == "+":
-            new_acc = acc + int(rhs[2])
+            x = int(rhs[2])
+            undo = lambda after: after - x   # after = before + x
         elif rhs[1] == "-" and rhs[2] == "acc":
-            new_acc = int(rhs[0]) - acc
+            x = int(rhs[0])
+            undo = lambda after: x - after   # after = x - before
         else:
             raise ValueError(f"Unknown instruction: {line}")
 
-        acc = new_acc if cond is None else If(cond, new_acc, acc)
-    return acc
+        new_values = set()
+        for after in values:
+            if cond is None:
+                new_values.add(undo(after))
+                continue
+            # Branch 1: condition was false, line did nothing.
+            if not cond(after):
+                new_values.add(after)
+            # Branch 2: condition was true, line ran.
+            before = undo(after)
+            if cond(before):
+                new_values.add(before)
+        values = new_values
+        print(f"line {len(lines) - k} ({k + 1} out of {len(lines)}): {len(values)} values")
+    return values
 
 
-x = Int("x")
-s = Solver()
-s.add(run_z3(lines, x) == 2026)
-
-solutions = []
-while s.check() == sat:
-    v = s.model()[x].as_long()
-    solutions.append(v)
-    if len(solutions) % 100 == 0:
-        print(f"found {len(solutions)} so far")
-    # Rule out this one and solve again.
-    s.add(x != v)
-
-print("Part 2:", len(solutions))
+starts = backtrack(lines, 2026)
+print("Part 2:", len(starts))
