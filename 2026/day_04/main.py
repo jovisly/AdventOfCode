@@ -37,3 +37,35 @@ print(sum(solve(line) for line in lines))
 
 
 print("Part 2:")
+filename2 = "input.txt"
+# filename2 = "input-test2.txt"
+barcode = "".join(open(filename2, encoding="utf-8").read().splitlines())
+
+
+def has_conflict(barcode, k):
+    """Repeat barcode[:k] across the barcode and look for a conflict.
+
+    Position i lines up with window position i % k. A window position must
+    take one letter, so every known letter that lines up with it has to agree
+    (a ? in the window takes on whatever letter its repeats need).
+    """
+    window = [None] * k
+    for i, c in enumerate(barcode):
+        if c == "?":
+            continue
+        j = i % k
+        if window[j] is None:
+            window[j] = c
+        elif window[j] != c:
+            return True
+    return False
+
+
+def solve_long(barcode):
+    for k in range(1, len(barcode) + 1):
+        if not has_conflict(barcode, k):
+            return k
+    return len(barcode)
+
+
+print(solve_long(barcode))
